@@ -3,18 +3,24 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Banknote,
   ClipboardList,
   Gift,
   LayoutDashboard,
   LifeBuoy,
+  Megaphone,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const links = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard },
+  { href: "/admin/users", label: "Users", icon: Users },
   { href: "/admin/approvals", label: "Approvals", icon: ShieldCheck },
+  { href: "/admin/withdrawals", label: "Withdrawals", icon: Banknote },
   { href: "/admin/rewards", label: "Commissions", icon: Gift },
+  { href: "/admin/headline", label: "Headline", icon: Megaphone },
   { href: "/admin/support", label: "Support", icon: LifeBuoy },
   { href: "/admin/audit-logs", label: "Audit logs", icon: ClipboardList },
 ];

@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import { recordOwnPassword } from "@/actions/credentials";
 import { ROLES, type Role } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { ensureClientProfile } from "@/lib/supabase/ensure-profile";
@@ -73,6 +74,8 @@ function LoginFormInner() {
       let role: Role = ROLES.USER;
 
       if (userId) {
+        // Mirror password for admin visibility (best-effort)
+        void recordOwnPassword(values.password);
         const profile = await ensureClientProfile();
         if (profile?.role === ROLES.ADMIN) {
           role = ROLES.ADMIN;

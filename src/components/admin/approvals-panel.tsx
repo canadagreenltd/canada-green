@@ -21,6 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatPlanLabel } from "@/lib/constants";
 import { formatAdminCad, formatAdminDate } from "@/lib/format-money";
 import { getSignedReceiptUrl } from "@/lib/supabase/storage";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,9 @@ export type ApprovalRow = {
   status: PaymentStatus;
   declineReason: string | null;
   createdAt: string;
+  planId: string | null;
+  planMultiplier: number | null;
+  planMonths: number | null;
 };
 
 const filters: Array<PaymentStatus | "all"> = [
@@ -179,6 +183,7 @@ export function ApprovalsPanel({ initialItems }: { initialItems: ApprovalRow[] }
             <TableRow>
               <TableHead>User</TableHead>
               <TableHead>Amount</TableHead>
+              <TableHead>Plan</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Submitted</TableHead>
               <TableHead className="text-right">Action</TableHead>
@@ -188,7 +193,7 @@ export function ApprovalsPanel({ initialItems }: { initialItems: ApprovalRow[] }
             {filtered.length === 0 ? (
               <TableRow>
                 <TableCell
-                  colSpan={5}
+                  colSpan={6}
                   className="py-8 text-center text-neutral-600"
                 >
                   No payments in this filter.
@@ -206,6 +211,14 @@ export function ApprovalsPanel({ initialItems }: { initialItems: ApprovalRow[] }
                     </div>
                   </TableCell>
                   <TableCell>{formatAdminCad(item.amountCad)}</TableCell>
+                  <TableCell className="text-sm text-neutral-700">
+                    {formatPlanLabel(item.planId, item.planMultiplier)}
+                    {item.planMonths ? (
+                      <span className="mt-0.5 block text-xs text-neutral-500">
+                        {item.planMonths} months
+                      </span>
+                    ) : null}
+                  </TableCell>
                   <TableCell>
                     <ApprovalStatusPill status={item.status} />
                   </TableCell>
@@ -252,6 +265,18 @@ export function ApprovalsPanel({ initialItems }: { initialItems: ApprovalRow[] }
                     <strong className="text-brand-900">
                       {formatAdminCad(selected.amountCad)}
                     </strong>
+                  </span>
+                  <span>
+                    Plan:{" "}
+                    <strong className="text-brand-900">
+                      {formatPlanLabel(
+                        selected.planId,
+                        selected.planMultiplier
+                      )}
+                    </strong>
+                    {selected.planMonths
+                      ? ` · ${selected.planMonths} months`
+                      : ""}
                   </span>
                   <ApprovalStatusPill status={selected.status} />
                 </div>

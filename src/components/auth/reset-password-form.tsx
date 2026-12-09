@@ -13,6 +13,7 @@ import {
   FieldGroup,
   FieldLabel,
 } from "@/components/ui/field";
+import { recordOwnPassword } from "@/actions/credentials";
 import { PasswordInput } from "@/components/ui/password-input";
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -101,6 +102,8 @@ export function ResetPasswordForm() {
         });
         return;
       }
+
+      await recordOwnPassword(values.password);
 
       toast.success("Password updated", {
         description: "You can now log in with your new password.",

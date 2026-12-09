@@ -41,6 +41,17 @@ export function getSupabaseAnonKey(): string {
   return key;
 }
 
+/** Service role key — server-only. Never expose to the browser. */
+export function getSupabaseServiceRoleKey(): string {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  if (!key) {
+    throw new Error(
+      "Missing SUPABASE_SERVICE_ROLE_KEY. Required for admin Auth operations."
+    );
+  }
+  return key;
+}
+
 /**
  * Site origin for auth redirects, OG metadata, robots, sitemap (no trailing slash).
  * Prefer NEXT_PUBLIC_SITE_URL. In production never fall back to localhost.

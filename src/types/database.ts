@@ -11,8 +11,11 @@ export type Json =
   | Json[];
 
 export type PaymentStatus = "pending" | "active" | "declined";
+export type PaymentSource = "receipt" | "admin_adjustment";
 export type TicketStatus = "open" | "closed";
 export type ProfileRole = "user" | "admin";
+export type ProfitRequestType = "withdraw" | "reinvest";
+export type ProfitRequestStatus = "pending" | "approved" | "declined";
 
 export type Database = {
   public: {
@@ -62,6 +65,10 @@ export type Database = {
           amount_cad: number;
           receipt_path: string;
           status: PaymentStatus;
+          source: PaymentSource;
+          plan_id: string;
+          plan_multiplier: number;
+          plan_months: number;
           decline_reason: string | null;
           created_at: string;
           reviewed_at: string | null;
@@ -75,6 +82,10 @@ export type Database = {
           amount_cad: number;
           receipt_path: string;
           status?: PaymentStatus;
+          source?: PaymentSource;
+          plan_id?: string;
+          plan_multiplier?: number;
+          plan_months?: number;
           decline_reason?: string | null;
           created_at?: string;
           reviewed_at?: string | null;
@@ -88,6 +99,10 @@ export type Database = {
           amount_cad?: number;
           receipt_path?: string;
           status?: PaymentStatus;
+          source?: PaymentSource;
+          plan_id?: string;
+          plan_multiplier?: number;
+          plan_months?: number;
           decline_reason?: string | null;
           created_at?: string;
           reviewed_at?: string | null;
@@ -101,6 +116,98 @@ export type Database = {
             columns: ["user_id"];
             isOneToOne: false;
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      daily_profits: {
+        Row: {
+          id: string;
+          user_id: string;
+          profit_date: string;
+          amount_cad: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          profit_date: string;
+          amount_cad: number;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          profit_date?: string;
+          amount_cad?: number;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "daily_profits_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profit_requests: {
+        Row: {
+          id: string;
+          user_id: string;
+          daily_profit_id: string;
+          request_type: ProfitRequestType;
+          amount_cad: number;
+          status: ProfitRequestStatus;
+          decline_reason: string | null;
+          created_at: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          daily_profit_id: string;
+          request_type: ProfitRequestType;
+          amount_cad: number;
+          status?: ProfitRequestStatus;
+          decline_reason?: string | null;
+          created_at?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          user_id?: string;
+          daily_profit_id?: string;
+          request_type?: ProfitRequestType;
+          amount_cad?: number;
+          status?: ProfitRequestStatus;
+          decline_reason?: string | null;
+          created_at?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "profit_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "profit_requests_daily_profit_id_fkey";
+            columns: ["daily_profit_id"];
+            isOneToOne: true;
+            referencedRelation: "daily_profits";
             referencedColumns: ["id"];
           },
         ];
@@ -264,6 +371,64 @@ export type Database = {
             foreignKeyName: "user_rewards_granted_by_fkey";
             columns: ["granted_by"];
             isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      portal_announcements: {
+        Row: {
+          id: string;
+          message: string;
+          is_published: boolean;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          message?: string;
+          is_published?: boolean;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          message?: string;
+          is_published?: boolean;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "portal_announcements_updated_by_fkey";
+            columns: ["updated_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      user_credentials: {
+        Row: {
+          user_id: string;
+          password_text: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          password_text: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          password_text?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_credentials_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
             referencedRelation: "profiles";
             referencedColumns: ["id"];
           },

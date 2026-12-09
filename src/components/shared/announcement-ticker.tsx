@@ -3,28 +3,33 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const MESSAGE =
+const DEFAULT_MESSAGE =
   "A lifetime opportunity for medium and large investors — Start investing in Canada's green future";
-
-const SEGMENT = (
-  <>
-    <span>{MESSAGE}</span>
-    <span className="mx-6 inline-flex items-center opacity-90" aria-hidden>
-      🇨🇦
-    </span>
-  </>
-);
 
 type AnnouncementTickerProps = {
   className?: string;
+  message?: string;
 };
 
 /**
  * Persistent site-wide announcement strip.
  * Seamless CSS marquee; static when prefers-reduced-motion is set.
  */
-export function AnnouncementTicker({ className }: AnnouncementTickerProps) {
+export function AnnouncementTicker({
+  className,
+  message = DEFAULT_MESSAGE,
+}: AnnouncementTickerProps) {
   const [reducedMotion, setReducedMotion] = useState(false);
+  const text = message.trim() || DEFAULT_MESSAGE;
+
+  const segment = (
+    <>
+      <span>{text}</span>
+      <span className="mx-6 inline-flex items-center opacity-90" aria-hidden>
+        🇨🇦
+      </span>
+    </>
+  );
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,7 +50,7 @@ export function AnnouncementTicker({ className }: AnnouncementTickerProps) {
         )}
       >
         <p className="truncate text-center text-[12px] font-bold tracking-[0.14em] text-white uppercase sm:text-[13px]">
-          {MESSAGE}
+          {text}
         </p>
       </div>
     );
@@ -55,18 +60,17 @@ export function AnnouncementTicker({ className }: AnnouncementTickerProps) {
     <div
       role="status"
       aria-live="polite"
-      aria-label={MESSAGE}
+      aria-label={text}
       className={cn(
         "group/ticker flex h-10 items-center overflow-hidden bg-brand-950",
         className
       )}
     >
       <div className="flex w-max animate-announcement-ticker group-hover/ticker:[animation-play-state:paused]">
-        {/* Two identical tracks → translateX(-50%) loops seamlessly */}
         <div className="flex shrink-0 items-center whitespace-nowrap text-[12px] font-bold tracking-[0.14em] text-white uppercase sm:text-[13px]">
           {Array.from({ length: 4 }).map((_, i) => (
             <span key={`a-${i}`} className="inline-flex items-center">
-              {SEGMENT}
+              {segment}
             </span>
           ))}
         </div>
@@ -76,7 +80,7 @@ export function AnnouncementTicker({ className }: AnnouncementTickerProps) {
         >
           {Array.from({ length: 4 }).map((_, i) => (
             <span key={`b-${i}`} className="inline-flex items-center">
-              {SEGMENT}
+              {segment}
             </span>
           ))}
         </div>

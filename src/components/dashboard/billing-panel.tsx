@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { toast } from "sonner";
 import {
@@ -15,8 +16,11 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
+  formatPlanLabel,
+  INVESTMENT_PLANS,
   MIN_INVESTMENT_CAD,
   PAYMENT_INSTRUCTIONS,
+  type InvestmentPlanId,
 } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { uploadReceipt } from "@/lib/supabase/storage";
@@ -36,6 +40,8 @@ export type BillingPayment = {
   status: PaymentStatus;
   createdAt: string;
   declineReason: string | null;
+  planId: string | null;
+  planMultiplier: number | null;
 };
 
 function CopyValue({ value, label }: { value: string; label: string }) {
@@ -78,8 +84,10 @@ export function BillingPanel({
   initialPayments: BillingPayment[];
 }) {
   const [fileKey, setFileKey] = useState(0);
+  const [planId, setPlanId] = useState<InvestmentPlanId | "">("");
   const [amount, setAmount] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [planError, setPlanError] = useState<string | null>(null);
   const [amountError, setAmountError] = useState<string | null>(null);
   const [receiptError, setReceiptError] = useState<string | null>(null);
   const [submittingPayment, setSubmittingPayment] = useState(false);
@@ -90,6 +98,8 @@ export function BillingPanel({
   const [payments, setPayments] = useState(initialPayments);
   const [sendingSupport, setSendingSupport] = useState(false);
 
+  const selectedPlan = INVESTMENT_PLANS.find((p) => p.id === planId);
+
   const onAmountChange = (raw: string) => {
     const digits = raw.replace(/[^\d]/g, "");
     setAmount(digits);
@@ -98,9 +108,14 @@ export function BillingPanel({
 
   const submitPayment = async (e: React.FormEvent) => {
     e.preventDefault();
+    setPlanError(null);
     setAmountError(null);
     setReceiptError(null);
 
+    if (!planId) {
+      setPlanError("Select an investment plan");
+      return;
+    }
     if (!amount) {
       setAmountError("Enter the amount you transferred");
       return;
@@ -135,6 +150,7 @@ export function BillingPanel({
       const result = await submitPaymentSubmission({
         amountCad: value,
         receiptPath: uploaded.path,
+        planId,
       });
 
       if (!result.ok) {
@@ -143,6 +159,7 @@ export function BillingPanel({
         return;
       }
 
+      const plan = INVESTMENT_PLANS.find((p) => p.id === planId);
       setPayments((prev) => [
         {
           id: crypto.randomUUID(),
@@ -150,12 +167,15 @@ export function BillingPanel({
           status: "pending",
           createdAt: new Date().toISOString(),
           declineReason: null,
+          planId,
+          planMultiplier: plan?.multiplier ?? null,
         },
         ...prev,
       ]);
       toast.success("Payment submitted", {
         description: "Status is pending until an admin reviews your receipt.",
       });
+      setPlanId("");
       setAmount("");
       setReceiptFile(null);
       setFileKey((k) => k + 1);
@@ -213,8 +233,8 @@ export function BillingPanel({
           Billing &amp; Help
         </h1>
         <p className="mt-1 text-sm text-neutral-600">
-          Transfer using one of the methods below, then submit your amount and
-          receipt.
+          Transfer using one of the methods below, then submit your plan,
+          amount, and receipt.
         </p>
       </div>
 
@@ -226,7 +246,8 @@ export function BillingPanel({
           <p className="mt-2 rounded-xl border border-soil-600/15 bg-soil-100 px-3 py-2.5 text-sm text-soil-600">
             Investment plan starts from{" "}
             <strong className="text-brand-900">${MIN_INVESTMENT_CAD}</strong>{" "}
-            (whole numbers only). Plans run for 18 months after approval.
+            (whole numbers only). Choose a plan when you submit — tenure and
+            revenue multiple follow that plan after approval.
           </p>
         </div>
 
@@ -235,23 +256,54 @@ export function BillingPanel({
             {PAYMENT_INSTRUCTIONS.usdt.label}
           </h3>
           <p className="text-xs text-neutral-600">
-            Network: {PAYMENT_INSTRUCTIONS.usdt.network}
+            Network: {PAYMENT_INSTRUCTIONS.usdt.network} · for global payments
           </p>
-          <CopyValue
-            value={PAYMENT_INSTRUCTIONS.usdt.address}
-            label="Wallet address"
-          />
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <div className="shrink-0 overflow-hidden rounded-xl border border-brand-300/25 bg-white p-2">
+              <Image
+                src={PAYMENT_INSTRUCTIONS.usdt.qrImageSrc}
+                alt="USDT TRC-20 wallet QR code"
+                width={168}
+                height={168}
+                className="size-40 object-contain"
+              />
+            </div>
+            <div className="min-w-0 space-y-2">
+              <p className="text-xs text-neutral-600">
+                Scan the QR or copy the wallet address below.
+              </p>
+              <CopyValue
+                value={PAYMENT_INSTRUCTIONS.usdt.address}
+                label="Wallet address"
+              />
+            </div>
+          </div>
         </div>
 
         <div className="space-y-3 border-t border-brand-300/20 pt-5">
           <h3 className="text-sm font-semibold text-brand-900">
             {PAYMENT_INSTRUCTIONS.bank.label}
           </h3>
-          <dl className="grid gap-2 text-sm sm:grid-cols-2">
+          <dl className="grid gap-3 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-neutral-600">Account name</dt>
+              <dd className="font-medium text-brand-900">
+                {PAYMENT_INSTRUCTIONS.bank.accountName}
+              </dd>
+            </div>
             <div>
               <dt className="text-neutral-600">Bank</dt>
               <dd className="font-medium text-brand-900">
                 {PAYMENT_INSTRUCTIONS.bank.bankName}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-neutral-600">Account number</dt>
+              <dd className="mt-1">
+                <CopyValue
+                  value={PAYMENT_INSTRUCTIONS.bank.accountNumber}
+                  label="Account number"
+                />
               </dd>
             </div>
             <div>
@@ -280,13 +332,42 @@ export function BillingPanel({
           Submit payment
         </h2>
         <FieldGroup>
+          <Field data-invalid={!!planError || undefined}>
+            <FieldLabel htmlFor="plan">Investment plan</FieldLabel>
+            <select
+              id="plan"
+              value={planId}
+              required
+              aria-invalid={!!planError}
+              onChange={(e) => {
+                setPlanId(e.target.value as InvestmentPlanId | "");
+                setPlanError(null);
+              }}
+              className="h-11 w-full min-w-0 rounded-xl border border-brand-300/35 bg-white/80 px-3.5 py-2 text-base shadow-sm outline-none focus-visible:border-brand-500 focus-visible:ring-3 focus-visible:ring-brand-500/25"
+            >
+              <option value="">Select a plan</option>
+              {INVESTMENT_PLANS.map((plan) => (
+                <option key={plan.id} value={plan.id}>
+                  {plan.label}
+                </option>
+              ))}
+            </select>
+            {selectedPlan ? (
+              <p className="text-xs text-neutral-600">
+                Tenure: {selectedPlan.months} months · Total assets target:{" "}
+                {selectedPlan.multiplier}× principal after approval
+              </p>
+            ) : null}
+            {planError ? <FieldError>{planError}</FieldError> : null}
+          </Field>
+
           <Field data-invalid={!!amountError || undefined}>
             <FieldLabel htmlFor="amount">Amount transferred</FieldLabel>
             <Input
               id="amount"
               inputMode="numeric"
               pattern="[0-9]*"
-              placeholder={`e.g. ${MIN_INVESTMENT_CAD}`}
+              placeholder={`minimum $${MIN_INVESTMENT_CAD}`}
               value={amount}
               onChange={(e) => onAmountChange(e.target.value)}
               aria-invalid={!!amountError}
@@ -340,6 +421,9 @@ export function BillingPanel({
               >
                 <span className="font-medium text-brand-900">
                   {formatUserCad(p.amountCad)}
+                </span>
+                <span className="text-xs text-neutral-600">
+                  {formatPlanLabel(p.planId, p.planMultiplier)}
                 </span>
                 <span className="capitalize text-neutral-600">{p.status}</span>
                 {p.status === "declined" && p.declineReason ? (

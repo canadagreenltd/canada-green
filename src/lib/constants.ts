@@ -20,19 +20,55 @@ export type PaymentStatus =
   (typeof PAYMENT_STATUSES)[keyof typeof PAYMENT_STATUSES];
 
 /** Minimum investment amount (whole numbers only) */
-export const MIN_INVESTMENT_CAD = 100;
+export const MIN_INVESTMENT_CAD = 10;
 
-/** Plan tenure after admin approval */
+/** Fallback tenure for legacy / admin-adjustment rows without a selected plan */
 export const PLAN_TENURE_MONTHS = 18;
 
 /** Show renew banner this many days before ends_at */
 export const PLAN_RENEWAL_NOTICE_DAYS = 10;
 
-/** Daily profit rate on weekdays (Mon–Fri): 0.5% of principal */
+/** Daily profit rate on weekdays (Mon–Fri): 0.5% of principal (legacy admin overview) */
 export const DAILY_PROFIT_RATE = 0.005;
 
-/** Timezone used to decide weekday vs weekend for profit */
+/** Timezone used for profit calendar dates */
 export const PROFIT_TIMEZONE = "America/Toronto";
+
+export type InvestmentPlanId = "6m" | "1y" | "2y" | "3y" | "4y" | "5y";
+
+export type InvestmentPlan = {
+  id: InvestmentPlanId;
+  label: string;
+  months: number;
+  multiplier: number;
+};
+
+/** Partner investment plans (mandatory on payment submit) */
+export const INVESTMENT_PLANS: InvestmentPlan[] = [
+  { id: "6m", label: "6 month plan (1.5x revenue)", months: 6, multiplier: 1.5 },
+  { id: "1y", label: "1 year plan (2x revenue)", months: 12, multiplier: 2 },
+  { id: "2y", label: "2 year plan (3x revenue)", months: 24, multiplier: 3 },
+  { id: "3y", label: "3 year plan (4.5x revenue)", months: 36, multiplier: 4.5 },
+  { id: "4y", label: "4 year plan (6x revenue)", months: 48, multiplier: 6 },
+  { id: "5y", label: "5 year plan (8x revenue)", months: 60, multiplier: 8 },
+];
+
+export function getInvestmentPlan(
+  planId: string | null | undefined
+): InvestmentPlan | undefined {
+  return INVESTMENT_PLANS.find((p) => p.id === planId);
+}
+
+export function formatPlanLabel(
+  planId: string | null | undefined,
+  multiplier?: number | null
+): string {
+  const plan = getInvestmentPlan(planId);
+  if (plan) return plan.label;
+  if (planId === "18m_legacy") return "Legacy 18 month plan";
+  if (multiplier && multiplier > 0) return `Plan (${multiplier}x)`;
+  return "Plan";
+}
 
 /** Referral commission: direct (L1) rate of approved investment */
 export const REFERRAL_DIRECT_RATE = 0.05;
@@ -51,15 +87,18 @@ export const REFERRAL_DIRECTS_TO_UNLOCK = 5;
 
 /** Live payment destinations shown on Billing */
 export const PAYMENT_INSTRUCTIONS = {
-  usdt: {
-    label: "USDT wallet (BEP-20)",
-    network: "BEP-20",
-    address: "0x0f34cd26cd14fcc0b1882f14f0538e94235af023",
-  },
   bank: {
-    label: "Local bank account (Pakistan)",
-    bankName: "Meezan Bank Limited",
-    iban: "PK42MEZN0001780109948488",
+    label: "Local bank account",
+    accountName: "JALEELA BIBI",
+    bankName: "Meezan Bank",
+    accountNumber: "02760107517674",
+    iban: "PK12MEZN0002760107517674",
+  },
+  usdt: {
+    label: "USDT wallet (TRC-20)",
+    network: "TRC-20",
+    address: "TMQcnAsZJFUdmCX5ZzQRYSe7dxmMrQ6GwJ",
+    qrImageSrc: "/payments/usdt-trc20-qr.png",
   },
   referenceNote:
     "After transferring, submit the exact amount and a receipt screenshot below.",

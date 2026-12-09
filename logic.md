@@ -1,14 +1,26 @@
 # Investment & profit (user)
 
-- **Active investment** = sum of admin-approved payment amounts (18-month plans).
-- **Daily profit** = **0.5%** of each active plan’s principal on **Mon–Fri**.
-- **Sat & Sun** = **$0** profit that day (America/Toronto calendar).
-- **Today’s profit** = today’s 0.5% total across active plans (or $0 on weekends).
-- **Total profit** = all weekday profits from approval through today (or plan end), for **active** plans only.
-- Example: **$100** → **$0.50**/weekday; ~7 days with a weekend → about **$2.50** total; ~18 months → about **$200** profit.
-- **Withdrawal of profit** is on the **1st day of every month** (shown on My Account).
+- **Assets** = sum of admin-approved payment amounts (active plans).
+- **Total assets** = sum of each active plan’s **principal × plan multiplier**, shown immediately on approval.
+- Investment plans (chosen at payment submit):
 
-These daily / total profits are **separate** from team / referral bonuses below.
+| Plan | Tenure | Multiplier |
+|------|--------|------------|
+| 6 month | 6 months | 1.5× |
+| 1 year | 12 months | 2× |
+| 2 year | 24 months | 3× |
+| 3 year | 36 months | 4.5× |
+| 4 year | 48 months | 6× |
+| 5 year | 60 months | 8× |
+
+- **Minimum investment** = **$10** (whole numbers only).
+- **Today’s profit** = amount entered **manually by admin** for that partner on the Toronto calendar date (not auto-calculated).
+- **Withdraw / reinvest** = partner may claim **only today’s profit**, once. Request goes to admin:
+  - **Withdraw approved** → admin pays out manually; shown as approved on dashboard.
+  - **Reinvest approved** → amount added to Assets as an admin adjustment.
+- Example: **$100** on 6‑month plan → Assets **$100**, Total assets **$150** after approval.
+
+These daily profits / withdrawals are **separate** from team / referral bonuses below.
 
 ---
 
@@ -80,12 +92,12 @@ Shown on My Account with progress toward the next rank.
 
 # Admin Overview
 
-- **Active investment** = sum of all **approved (active)** payment amounts.
+- **Active investment / Assets** = sum of all **approved (active)** payment amounts.
 - **Pending review** = **number** of pending approval submissions.
 - **Declined** = **number** of declined submissions.
-- **All users — today's profit** = sum of every investor's weekday profit today.
-- **All users — total profit** = sum of all-time accrued profit across investors.
-- Users table also shows each member's **daily profit** and **total profit**.
+- Approvals show selected **plan** (tenure + multiplier); approval sets `ends_at` from plan months.
+- **Users** → set **today’s profit** per partner.
+- **Withdrawals** → approve/decline withdraw & reinvest requests.
 - Approvals, Support, Audit logs, and Commissions read live from the database.
 
 # Admin Commissions

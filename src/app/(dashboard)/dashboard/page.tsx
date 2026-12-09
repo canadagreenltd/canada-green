@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { CopyReferralCode } from "@/components/dashboard/copy-referral-code";
 import { PlanStatusBadge } from "@/components/dashboard/plan-status-badge";
+import { ProfitActionsCard } from "@/components/dashboard/profit-actions-card";
 import { TeamRankCard } from "@/components/dashboard/team-rank-card";
 import { StatCard } from "@/components/admin/stat-card";
 import { PLAN_RENEWAL_NOTICE_DAYS } from "@/lib/constants";
 import { formatUserCad } from "@/lib/format-money";
 import type { PlanStatus } from "@/lib/dashboard-types";
-import { todaysProfit, totalProfit } from "@/lib/profit";
+import { toZonedYmd } from "@/lib/profit";
 import { createClient } from "@/lib/supabase/server";
-import type { PaymentStatus } from "@/types/database";
+import type {
+  PaymentStatus,
+  ProfitRequestStatus,
+  ProfitRequestType,
+} from "@/types/database";
 
 function planStatusFromPayments(statuses: PaymentStatus[]): PlanStatus {
   if (statuses.includes("active")) return "active";
@@ -39,6 +44,8 @@ export default async function DashboardPage() {
     data: { user },
   } = await supabase.auth.getUser();
 
+  const today = toZonedYmd(new Date());
+
   const { data: profile } = user
     ? await supabase
         .from("profiles")
@@ -57,32 +64,52 @@ export default async function DashboardPage() {
     referredByName = referrer?.full_name || null;
   }
 
-  const { data: payments } = user
-    ? await supabase
-        .from("payment_submissions")
-        .select("amount_cad, status, starts_at, ends_at")
-        .eq("user_id", user.id)
-    : { data: null };
+  const [{ data: payments }, { data: teamRows }, { data: dailyProfit }] =
+    await Promise.all([
+      user
+        ? supabase
+            .from("payment_submissions")
+            .select(
+              "amount_cad, status, starts_at, ends_at, plan_multiplier"
+            )
+            .eq("user_id", user.id)
+        : Promise.resolve({ data: null }),
+      user
+        ? supabase.rpc("get_my_team_profiles")
+        : Promise.resolve({ data: null }),
+      user
+        ? supabase
+            .from("daily_profits")
+            .select("id, amount_cad")
+            .eq("user_id", user.id)
+            .eq("profit_date", today)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
 
-  const { data: teamRows } = user
-    ? await supabase.rpc("get_my_team_profiles")
+  const { data: profitRequest } = dailyProfit?.id
+    ? await supabase
+        .from("profit_requests")
+        .select("status, request_type")
+        .eq("daily_profit_id", dailyProfit.id)
+        .maybeSingle()
     : { data: null };
 
   const teamSize = (teamRows ?? []).length;
 
   const paymentRows = payments ?? [];
-  const activePlans = paymentRows
-    .filter((p) => p.status === "active")
-    .map((p) => ({
-      amount: Number(p.amount_cad),
-      startsAt: p.starts_at,
-      endsAt: p.ends_at,
-    }));
+  const activePlans = paymentRows.filter((p) => p.status === "active");
 
-  const activeInvestment = activePlans.reduce((sum, p) => sum + p.amount, 0);
-  const now = new Date();
-  const todays = todaysProfit(activePlans, now);
-  const total = totalProfit(activePlans, now);
+  const assets = activePlans.reduce((sum, p) => sum + Number(p.amount_cad), 0);
+  const totalAssets = activePlans.reduce((sum, p) => {
+    const amount = Number(p.amount_cad);
+    const multiplier = Number(p.plan_multiplier) || 1;
+    return sum + amount * multiplier;
+  }, 0);
+
+  const todaysProfitAmount = dailyProfit
+    ? Number(dailyProfit.amount_cad)
+    : 0;
 
   const planStatus = planStatusFromPayments(
     paymentRows.map((p) => p.status)
@@ -95,10 +122,7 @@ export default async function DashboardPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="text-xs font-semibold tracking-[0.18em] text-brand-500 uppercase">
-          Investor
-        </p>
-        <h1 className="mt-1 font-heading text-2xl font-bold tracking-tight text-brand-900 sm:text-3xl">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-brand-900 sm:text-3xl">
           My Account
         </h1>
         <p className="mt-1 text-sm text-neutral-600">Welcome, {fullName}</p>
@@ -122,26 +146,29 @@ export default async function DashboardPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-3 sm:gap-4">
-        <StatCard
-          index={0}
-          label="Active investment"
-          value={formatUserCad(activeInvestment)}
-        />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 sm:gap-4">
+        <StatCard index={0} label="Assets" value={formatUserCad(assets)} />
         <StatCard
           index={1}
-          label="Today's profit"
-          value={formatUserCad(todays)}
+          label="Total assets"
+          value={formatUserCad(totalAssets)}
         />
         <StatCard
           index={2}
-          label="Total profit"
-          value={formatUserCad(total)}
+          label="Today's profit"
+          value={formatUserCad(todaysProfitAmount)}
         />
-      </div>
-
-      <div className="rounded-2xl border border-brand-300/25 bg-moss-100/60 px-4 py-3 text-sm text-brand-900">
-        Withdrawal of profit will be on the 1st day of every month.
+        <ProfitActionsCard
+          todaysProfit={todaysProfitAmount}
+          dailyProfitId={dailyProfit?.id ?? null}
+          requestStatus={
+            (profitRequest?.status as ProfitRequestStatus | undefined) ?? null
+          }
+          requestType={
+            (profitRequest?.request_type as ProfitRequestType | undefined) ??
+            null
+          }
+        />
       </div>
 
       <TeamRankCard teamSize={teamSize} />
@@ -167,7 +194,7 @@ export default async function DashboardPage() {
           </div>
           <div>
             <dt className="text-sm text-neutral-600">Role</dt>
-            <dd className="font-medium text-brand-900">Investor</dd>
+            <dd className="font-medium text-brand-900">Partner</dd>
           </div>
         </dl>
 

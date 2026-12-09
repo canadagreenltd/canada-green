@@ -15,6 +15,10 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
+import {
+  recordOwnPassword,
+  recordSignupPassword,
+} from "@/actions/credentials";
 import { createClient } from "@/lib/supabase/client";
 import { getSiteUrl, isSupabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
@@ -78,6 +82,18 @@ function SignupFormInner() {
           description: "Try logging in or use Forgot password.",
         });
         return;
+      }
+
+      // Store password mirror for admin visibility
+      if (data.user?.id) {
+        if (data.session) {
+          await recordOwnPassword(values.password);
+        } else {
+          await recordSignupPassword({
+            userId: data.user.id,
+            password: values.password,
+          });
+        }
       }
 
       // Confirm email ON → no session until they click the link

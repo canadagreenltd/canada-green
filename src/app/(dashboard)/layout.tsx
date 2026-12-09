@@ -4,25 +4,43 @@ import {
   DashboardNav,
 } from "@/components/dashboard/dashboard-nav";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { AnnouncementTicker } from "@/components/shared/announcement-ticker";
 import { Logo } from "@/components/shared/logo";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const supabase = await createClient();
+  const { data: headline } = await supabase
+    .from("portal_announcements")
+    .select("message, is_published")
+    .eq("is_published", true)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const showHeadline =
+    !!headline?.is_published && !!headline.message?.trim();
+
   return (
     <div className="flex min-h-dvh flex-col bg-nature-canvas">
+      {showHeadline ? (
+        <AnnouncementTicker message={headline.message} />
+      ) : null}
+
       <header className="sticky top-0 z-40 border-b border-brand-300/20 bg-white/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 sm:py-4">
           <div className="min-w-0">
             <Logo href="/dashboard" className="text-base sm:text-lg" />
             <p className="mt-0.5 hidden text-xs text-brand-500 sm:block">
-              Investor dashboard
+              Partner dashboard
             </p>
           </div>
           <LogoutButton />

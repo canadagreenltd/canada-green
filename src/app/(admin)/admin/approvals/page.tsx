@@ -9,7 +9,7 @@ export default async function AdminApprovalsPage() {
   const { data, error } = await supabase
     .from("payment_submissions")
     .select(
-      "id, amount_cad, receipt_path, status, decline_reason, created_at, user:profiles!user_id ( full_name, email )"
+      "id, amount_cad, receipt_path, status, decline_reason, created_at, plan_id, plan_multiplier, plan_months, user:profiles!user_id ( full_name, email )"
     )
     .order("created_at", { ascending: false });
 
@@ -28,6 +28,10 @@ export default async function AdminApprovalsPage() {
       status: row.status,
       declineReason: row.decline_reason,
       createdAt: row.created_at,
+      planId: row.plan_id,
+      planMultiplier:
+        row.plan_multiplier != null ? Number(row.plan_multiplier) : null,
+      planMonths: row.plan_months != null ? Number(row.plan_months) : null,
     };
   });
 

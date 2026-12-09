@@ -2,7 +2,7 @@
  * Temporary site shutdown.
  * Set to `false` to restore the full site with no other changes.
  */
-export const MAINTENANCE_MODE = true;
+export const MAINTENANCE_MODE = false;
 
 export const MAINTENANCE_MESSAGE =
   "The website is under maintenance. Kindly visit later";

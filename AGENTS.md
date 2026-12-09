@@ -72,7 +72,7 @@ Route groups organize layouts; URLs stay flat (`/`, `/login`, `/dashboard`, `/ad
 | Public | `/`, `/ev`, `/agriculture`, `/projects`, `/projects/[id]`, `/about`, `/how-it-works`, `/impact`, `/faq`, `/contact`, `/terms`, `/privacy`, `/risk-disclosure` |
 | Auth | `/login`, `/signup`, `/forgot-password`, `/reset-password` |
 | User | `/dashboard`, `/dashboard/billing`, `/dashboard/team` |
-| Admin | `/admin`, `/admin/approvals`, `/admin/rewards` (Commissions), `/admin/support`, `/admin/audit-logs` |
+| Admin | `/admin`, `/admin/approvals`, `/admin/withdrawals`, `/admin/rewards` (Commissions), `/admin/support`, `/admin/audit-logs` |
 
 ## Conventions (follow these)
 

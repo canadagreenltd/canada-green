@@ -11,7 +11,9 @@ export default async function DashboardBillingPage() {
     user
       ? supabase
           .from("payment_submissions")
-          .select("id, amount_cad, status, created_at, decline_reason")
+          .select(
+            "id, amount_cad, status, created_at, decline_reason, plan_id, plan_multiplier"
+          )
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
       : Promise.resolve({ data: null }),
@@ -32,6 +34,8 @@ export default async function DashboardBillingPage() {
         status: p.status,
         createdAt: p.created_at,
         declineReason: p.decline_reason,
+        planId: p.plan_id,
+        planMultiplier: p.plan_multiplier != null ? Number(p.plan_multiplier) : null,
       }))}
       initialTickets={(tickets ?? []).map((t) => ({
         id: t.id,
